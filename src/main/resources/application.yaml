@@ -1,0 +1,24 @@
+spring:
+    application:
+        name: kafka-first-application
+
+    config:
+        import: optional:file:.env[.properties]
+
+    kafka:
+        bootstrap-servers:
+            - localhost:9092
+
+        consumer:
+            group-id: myGroup
+            auto-offset-reset: earliest
+            key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+            value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+        producer:
+            key-serializer: org.apache.kafka.common.serialization.StringSerializer
+            value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+    port: ${SERVER_PORT}
+
