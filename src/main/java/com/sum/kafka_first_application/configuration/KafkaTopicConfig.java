@@ -14,4 +14,11 @@ public class KafkaTopicConfig {
             // .partitions(3)
             .build();
     }
+
+    @Bean
+    public NewTopic kafkaJsonTopic() {
+        return TopicBuilder.name("orders-json-topic")
+            // .partitions(3)
+            .build();
+    }
 }
