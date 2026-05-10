@@ -4,7 +4,7 @@ Simple guide for working with Kafka in Spring Boot.
 
 ---
 
-# What is Kafka?
+## What is Kafka?
 
 Kafka is a distributed event streaming platform.
 
@@ -16,7 +16,7 @@ Applications:
 
 ---
 
-# Run Kafka Container
+## Run Kafka Container
 
 ```bash
 docker run -d \
@@ -27,9 +27,9 @@ apache/kafka:latest
 
 ---
 
-# Spring Kafka Dependency
+## Spring Kafka Dependency
 
-## Gradle
+### Gradle
 
 ```gradle
 implementation 'org.springframework.kafka:spring-kafka'
@@ -37,7 +37,7 @@ implementation 'org.springframework.kafka:spring-kafka'
 
 ---
 
-# application.yml
+### application.yml
 
 ```yaml
 spring:
@@ -64,7 +64,7 @@ spring:
 
 ---
 
-# Topic Creation
+## Topic Creation
 
 Define a `NewTopic` bean.
 
@@ -81,7 +81,7 @@ public NewTopic topic() {
 
 ---
 
-# Producer Flow
+## Producer Flow
 
 ```mermaid
 flowchart LR
@@ -96,7 +96,7 @@ A[Controller]
 
 ---
 
-# Consumer Flow
+## Consumer Flow
 
 ```mermaid
 flowchart LR
@@ -110,7 +110,7 @@ A[Kafka Broker]
 
 ---
 
-# Simple Producer
+## Simple Producer
 
 ```java
 kafkaTemplate.send("my-topic", message);
@@ -118,7 +118,7 @@ kafkaTemplate.send("my-topic", message);
 
 ---
 
-# JSON Producer
+## JSON Producer
 
 ```java
 kafkaTemplate.send("json-topic", user);
@@ -126,7 +126,7 @@ kafkaTemplate.send("json-topic", user);
 
 ---
 
-# Simple Consumer
+## Simple Consumer
 
 ```java
 @KafkaListener(
@@ -140,7 +140,7 @@ public void consume(String message) {
 
 ---
 
-# JSON Consumer
+## JSON Consumer
 
 ```java
 @KafkaListener(
@@ -152,7 +152,7 @@ public void consume(User user) {
 }
 ```
 
-## When you put:
+### When you put:
 
 ```java
 @KafkaListener(topics = "my-topic")
@@ -186,7 +186,7 @@ while(true) {
 
 ---
 
-# Controllers
+## Controllers
 
 Your controllers call producer methods like:
 
@@ -204,7 +204,7 @@ Your current code already contains them.
 
 ---
 
-# Serializers and Deserializers
+## Serializers and Deserializers
 
 Kafka internally only understands:
 
@@ -216,7 +216,7 @@ Everything must be converted to bytes before sending.
 
 ---
 
-# Serializer
+### Serializer
 
 Converts:
 
@@ -244,7 +244,7 @@ producer:
 
 ---
 
-# Deserializer
+### Deserializer
 
 Converts:
 
@@ -272,7 +272,7 @@ consumer:
 
 ---
 
-# Why JsonSerializer?
+### Why JsonSerializer?
 
 Without it:
 
@@ -298,7 +298,7 @@ before sending.
 
 ---
 
-# Why JsonDeserializer?
+### Why JsonDeserializer?
 
 It converts incoming JSON back into:
 
@@ -307,9 +307,9 @@ User object
 ```
 
 ---
-
-# spring.json.trusted.packages
-
+```
+spring.json.trusted.packages
+```
 Controls which classes are allowed during JSON deserialization.
 
 ```yaml
@@ -326,7 +326,7 @@ Production apps usually specify exact packages instead of `*`.
 
 ---
 
-# What does send() return?
+## What does send() return?
 
 ```java
 CompletableFuture<SendResult<K, V>>
@@ -341,7 +341,7 @@ CompletableFuture<SendResult<String, String>> future =
 
 ---
 
-# Why CompletableFuture?
+### Why CompletableFuture?
 
 Kafka sending is asynchronous.
 
@@ -363,7 +363,7 @@ Your thread does NOT wait immediately for Kafka response.
 
 ---
 
-# Handling Success / Failure
+### Handling Success / Failure
 
 ```java
 kafkaTemplate.send("my-topic", message)
@@ -388,7 +388,7 @@ kafkaTemplate.send("my-topic", message)
 
 ---
 
-# Offsets
+## Offsets
 
 Every message gets a number.
 
@@ -404,7 +404,7 @@ Consumers track which offsets were already read.
 
 ---
 
-# auto-offset-reset
+### auto-offset-reset
 
 ```yaml
 auto-offset-reset: earliest
@@ -418,7 +418,7 @@ Read from beginning
 
 ---
 
-# earliest vs latest
+### earliest vs latest
 
 | Value | Meaning |
 |---|---|
@@ -427,7 +427,7 @@ Read from beginning
 
 ---
 
-# Consumer Groups
+## Consumer Groups
 
 Consumers with same group id:
 
@@ -441,7 +441,7 @@ One partition can only be consumed by ONE consumer inside a group.
 
 ---
 
-# Kafka Message Flow
+## Kafka Message Flow
 
 ```mermaid
 flowchart LR
@@ -458,11 +458,11 @@ A[REST Request]
 --> J["@KafkaListener"]
 ```
 ---
----
-# Specific Partition Routing
+
+## Specific Partition Routing
 
 
-# Producer Side
+### Producer Side
 
 Send messages to specific partitions using:
 
@@ -497,7 +497,7 @@ kafkaTemplate.send("another-topic", 3, null, message);
 
 ---
 
-# Consumer Side
+### Consumer Side
 
 Consume only specific partitions using:
 
@@ -579,7 +579,7 @@ All other partitions are ignored.
 
 ---
 
-# Flow
+### Flow
 
 ```mermaid
 flowchart LR
@@ -600,7 +600,7 @@ D --> E
 
 ---
 
-# Why Use Specific Partition Routing?
+### Why Use Specific Partition Routing?
 
 Useful for:
 
@@ -613,7 +613,7 @@ Useful for:
 
 ---
 
-# Important
+### Important
 
 If you manually specify partitions:
 
@@ -625,8 +625,143 @@ YOU are responsible for routing logic.
 If partitions aren't specified, Kafka will take care of the routing and distributing of the messages.
 
 ---
+## Kafka Retry + DLT 
 
-# Summary
+When a consumer fails, Spring Kafka can automatically retry processing and finally send the message to a Dead Letter Topic (DLT) if it still fails.
+
+Kafka alone does NOT retry messages.
+
+So Spring Kafka adds:
+
+- 🔁 Retry = temporary failures (timeouts, DB issues)
+- ☠️ DLT = permanently failed messages
+---
+
+### Retry using @RetryableTopic
+
+This is the easiest way to enable retry + DLT.
+```java
+@RetryableTopic(
+        attempts = "4",
+        backoff = @Backoff(
+                delay = 2000,
+                multiplier = 2.0
+        ),
+        include = {RuntimeException.class},
+        exclude = {IllegalArgumentException.class},
+        dltTopicSuffix = "-dlt"
+)
+@KafkaListener(topics = "multi-partition-topic", groupId = "myGroup")
+public void consume(String message) {
+    // suppose the message processing fails at some point
+}
+```
+### What this means
+- attempts = 4
+```
+1 original + 3 retries
+```
+
+- backoff
+```
+retry delay = 2s → 4s → 8s (exponential)
+```
+
+- include
+Only these exceptions trigger retry:
+```java
+RuntimeException.class
+```
+
+- exclude
+These go directly to DLT (no retry):
+```java
+IllegalArgumentException.class
+```
+---
+### ☠️ Dead Letter Topic (DLT)
+
+Spring automatically creates:
+```
+multi-partition-topic-dlt
+```
+
+If all retries fail → message goes here.
+
+---
+### Consuming DLT messages
+
+You have 2 options:
+
+- Option 1: @DltHandler (cleanest)
+```java
+@DltHandler
+public void dltHandler(String message) {
+    System.out.println("DLT Message: " + message);
+}
+```
+ 
+- Option 2: normal KafkaListener
+```java
+@KafkaListener(
+        topics = "multi-partition-topic-dlt",
+        groupId = "dlt-group"
+)
+public void consumeDlt(String message) {
+    System.out.println("DLT: " + message);
+}
+```
+---
+### Full Retry + DLT Flow
+```mermaid
+flowchart LR
+
+A[Producer] --> B[Kafka Topic]
+
+B --> C["@KafkaListener Consumer"]
+
+C -->|Success| D[Done ✔]
+
+C -->|Fail| R[Retry Topic]
+
+R -->|scheduled retry| C
+
+C -->|final failure| L[DLT Topic ☠]
+
+L --> I["@DltHandler"]
+```
+
+### Internal Working (simple view)
+```
+Original Topic
+    ↓ fail
+Retry Topic (delay + backoff)
+    ↓ fail
+Retry Topic (next stage)
+    ↓ fail
+DLT Topic
+```
+---
+### Key behavior rules
+Retry happens only if:
+- exception is NOT excluded
+- attempts not exhausted    
+Offset behavior:
+- not committed until success or DLT transfer   
+DLT happens when:
+- retries exhausted OR
+- exception excluded from retry
+---
+### Mental model (simple)
+```
+Kafka = storage engine
+Spring Kafka = retry + failure manager
+Retry topic = temporary parking
+DLT = dead storage / audit zone
+```
+---
+
+## Summary
 
 Main Spring Kafka pieces:
 
@@ -637,5 +772,7 @@ Main Spring Kafka pieces:
 - Serializers
 - Deserializers
 - Offsets
+- Retry
+- DLT
 
 Kafka stores everything as bytes internally.
