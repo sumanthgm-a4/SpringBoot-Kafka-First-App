@@ -368,17 +368,21 @@ Your thread does NOT wait immediately for Kafka response.
 ```java
 kafkaTemplate.send("my-topic", message)
         .whenComplete((result, ex) -> {
-
             if (ex == null) {
-
                 System.out.println(
                     result.getRecordMetadata().offset());
-
             } else {
-
                 System.out.println(
                     ex.getMessage());
             }
+        });
+```
+Or use exceptionally to handle exceptions alone
+```java
+kafkaTemplate.send("my-topic", message)
+        .exceptionally(ex -> {
+            System.out.println(ex.getMessage());
+            return null;
         });
 ```
 
@@ -453,6 +457,172 @@ A[REST Request]
 --> I[Deserializer]
 --> J["@KafkaListener"]
 ```
+---
+---
+# Specific Partition Routing
+
+
+# Producer Side
+
+Send messages to specific partitions using:
+
+```java
+kafkaTemplate.send(topic, partition, key, value);
+```
+
+Example:
+
+```java
+kafkaTemplate.send(
+    "multi-partition-topic",
+    3,
+    null,
+    message
+);
+```
+
+Send to multiple partitions:
+
+```java
+kafkaTemplate.send("multi-partition-topic", 3, null, message);
+
+kafkaTemplate.send("multi-partition-topic", 4, null, message);
+
+kafkaTemplate.send("multi-partition-topic", 1, null, message);
+
+kafkaTemplate.send("another-topic", 1, null, message);
+
+kafkaTemplate.send("another-topic", 3, null, message);
+```
+
+---
+
+# Consumer Side
+
+Consume only specific partitions using:
+
+```java
+@TopicPartition
+```
+
+Example:
+
+```java
+@KafkaListener(
+    topicPartitions = {
+        @TopicPartition(
+            topic = "multi-partition-topic",
+            partitions = {"3"}
+        )
+    }
+)
+public void consume(String message) {
+
+    System.out.println(message);
+}
+```
+
+Consume multiple partitions:
+
+```java
+@KafkaListener(
+    topicPartitions = {
+        @TopicPartition(
+            topic = "multi-partition-topic",
+            partitions = {"1", "3", "4"}
+        )
+    }
+)
+public void consume(String message) {
+
+    System.out.println(message);
+}
+```
+
+Consume Specific Partitions From Multiple Topics:
+
+```java
+@KafkaListener(
+    topicPartitions = {
+
+        @TopicPartition(
+            topic = "multi-partition-topic",
+            partitions = {"1", "3", "4"}
+        ),
+
+        @TopicPartition(
+            topic = "orders-topic",
+            partitions = {"0", "2"}
+        ),
+
+        @TopicPartition(
+            topic = "payments-topic",
+            partitions = {"1"}
+        )
+    }
+)
+public void consume(String message) {
+
+    System.out.println(message);
+}
+```
+
+The above consumer ONLY reads from:
+
+```text
+multi-partition-topic -> 1,3,4
+orders-topic -> 0,2
+payments-topic -> 1
+```
+
+All other partitions are ignored.
+
+---
+
+# Flow
+
+```mermaid
+flowchart LR
+
+A[Producer]
+--> B[Partition 3]
+
+A --> C[Partition 4]
+
+A --> D[Partition 1]
+
+B --> E[Specific Consumer]
+
+C --> E
+
+D --> E
+```
+
+---
+
+# Why Use Specific Partition Routing?
+
+Useful for:
+
+- Ordering guarantees
+- Priority queues
+- Region-based routing
+- User-based sharding
+- Dedicated consumers
+- Parallel processing
+
+---
+
+# Important
+
+If you manually specify partitions:
+
+```text
+Kafka WILL NOT auto-distribute messages
+```
+YOU are responsible for routing logic.
+
+If partitions aren't specified, Kafka will take care of the routing and distributing of the messages.
 
 ---
 
