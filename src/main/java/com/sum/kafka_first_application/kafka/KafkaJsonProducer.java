@@ -20,7 +20,10 @@ public class KafkaJsonProducer {
             .withPayload(user)
             .setHeader(KafkaHeaders.TOPIC, "orders-json-topic")
             .build();
-
+        
+        // This method is Asynchronous
+        // Returns a CompletableFuture<SendResult<T1, T2>>
+        // To make it blocking use send(message).get()
         kafkaTemplate.send(message);
     }
 }
